@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+
+    <!-- Permet à la page de bien s'afficher sur ordinateur et mobile -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Examen formatif</title>
+
+    <style>
+        /* Style optionnel */
+    </style>
+</head>
+
+<body>
+    <!-- Titre -->
+    <h1>Système de vote en temps réel</h1>
+
+    <!-- Nombre de clients connectés -->
+    <p id="nb-connectes">Connectés : 0</p>
+
+    <!-- Champ pour entrer le pseudonyme -->
+    <input type="text" id="pseudo" placeholder="Votre pseudonyme">
+
+    <br><br>
+
+    <!-- Boutons de vote -->
+    <button id="vote-a">Vote A</button>
+    <button id="vote-b">Vote B</button>
+    <button id="vote-c">Vote C</button>
+
+    <br><br>
+
+    <!-- Message d'erreur -->
+    <p id="erreur"></p>
+
+    <!-- Affichage des résultats -->
+    <h2>Résultats</h2>
+    <p id="resultat-a">A : 0</p>
+    <p id="resultat-b">B : 0</p>
+    <p id="resultat-c">C : 0</p>
+
+    <!-- Charger Socket.IO AVANT d'utiliser io() -->
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+    <script>
+        // Crée automatiquement la connexion WebSocket avec le serveur
+        const socket = io();
+
+        const pseudoInput = document.getElementById("pseudo");
+
+        const boutonA = document.getElementById("vote-a");
+        const boutonB = document.getElementById("vote-b");
+        const boutonC = document.getElementById("vote-c");
+
+        const nbConnectes = document.getElementById("nb-connectes");
+
+        const resultatA = document.getElementById("resultat-a");
+        const resultatB = document.getElementById("resultat-b");
+        const resultatC = document.getElementById("resultat-c");
+
+        const erreur = document.getElementById("erreur");
+
+        // Efface le message d'erreur quand on change le pseudo
+        pseudoInput.addEventListener("input", () => {
+            erreur.textContent = "";
+        });
+
+        // Fonction utilisée quand l'utilisateur vote
+        function voter(choix) {
+            const pseudo = pseudoInput.value;
+
+            // Efface ancien message d'erreur
+            erreur.textContent = "";
+
+            if (pseudo === "") {
+                erreur.textContent = "Veuillez entrer un pseudonyme.";
+                return;
+            }
+
+            socket.emit("soumettre_vote", {
+                pseudo: pseudo,
+                choix: choix
+            });
+        }
+        
+        // Quand on clique sur un bouton, on appelle voter avec le bon choix
+        boutonA.addEventListener("click", () => {
+            voter("A");
+        });
+
+        boutonB.addEventListener("click", () => {
+            voter("B");
+        });
+
+        boutonC.addEventListener("click", () => {
+            voter("C");
+        });
+        // Quand le serveur envoie les résultats mis à jour
+        socket.on("resultats", (data) => {
+            // Met à jour l'affichage des compteurs
+            resultatA.textContent = "A : " + data.A;
+            resultatB.textContent = "B : " + data.B;
+            resultatC.textContent = "C : " + data.C;
+        });
+        // Quand le serveur envoie le nombre de clients connectés
+        socket.on("nb_connectes", (nb) => {
+            nbConnectes.textContent = "Connectés : " + nb;
+        });
+        // Si le serveur refuse le vote
+        socket.on("erreur_vote", (message) => {
+            erreur.textContent = message;
+        });
+    </script>
+
+</body>
+
+</html>
